@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nas-nginx
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nas
+  template:
+    metadata:
+      labels:
+        app: nas
+    spec:
+      nodeSelector:
+        nas-storage: "true"
+      tolerations:
+      - key: "node-role.kubernetes.io/control-plane"
+        operator: "Exists"
+        effect: "NoSchedule"
+      containers:
+      - name: nginx
+        image: nginx
+        ports:
+        - containerPort: 80
+        volumeMounts:
+        - name: data
+          mountPath: /usr/share/nginx/html
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: nas-storage
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nas-service
+spec:
+  selector:
+    app: nas
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+  type: NodePort

@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nas-samba
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nas-samba
+  template:
+    metadata:
+      labels:
+        app: nas-samba
+    spec:
+      nodeSelector:
+        nas-storage: "true"
+      tolerations:
+      - key: "node-role.kubernetes.io/control-plane"
+        operator: "Exists"
+        effect: "NoSchedule"
+      containers:
+      - name: samba
+        image: dperson/samba
+        ports:
+        - containerPort: 445
+        env:
+        - name: USER
+          value: "shaun;rob123$%^&*()"
+        - name: WORKGROUP
+          value: "WORKGROUP"
+        - name: PERMISSIONS
+          value: "true"
+        volumeMounts:
+        - name: data
+          mountPath: /mount
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: nas-storage
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nas-samba
+spec:
+  selector:
+    app: nas-samba
+  ports:
+  - protocol: TCP
+    port: 445
+    targetPort: 445
+  type: NodePort

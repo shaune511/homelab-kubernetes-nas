@@ -1,0 +1,1 @@
+curl -sfL https://get.k3s.io | K3S_URL=https://10.100.100.203:6443 K3S_TOKEN=K1059562dbf175114ce4d26c6b3d2b615582dd8c947c130f4a982b336a95378e9d7::server:c6a2f0d973430fe7e8257b7af65d3392 sh -

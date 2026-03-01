@@ -1,0 +1,63 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nas-nginx
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: nas
+  template:
+    metadata:
+      labels:
+        app: nas
+    spec:
+      nodeSelector:
+        nas-storage: "true"
+      tolerations:
+      - key: "node-role.kubernetes.io/control-plane"
+        operator: "Exists"
+        effect: "NoSchedule"
+      containers:
+      - name: nginx
+        image: nginx
+        ports:
+        - containerPort: 8080
+        volumeMounts:
+        - name: data
+          mountPath: /usr/share/nginx/html
+      - name: filebrowser
+        image: filebrowser/filebrowser:latest
+        args:
+        - --root
+        - /srv
+        - --port
+        - "81"  # Changed to 81 to avoid conflict with nginx
+        - --database
+        - /runtime/database.db
+        ports:
+        - containerPort: 81  # Internal port for filebrowser
+        volumeMounts:
+        - name: data
+          mountPath: /srv
+        - name: runtime
+          mountPath: /runtime
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: nas-storage
+      - name: runtime
+        emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: nas-service
+spec:
+  selector:
+    app: nas
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 81  # Target filebrowser's internal port 81
+  type: NodePort
